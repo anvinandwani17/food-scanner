@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Food Scanner</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #1d976c, #93f9b9);
+}
+
+/* Center container */
+.container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+/* Glass card */
+.card {
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(12px);
+    padding: 25px;
+    border-radius: 20px;
+    width: 380px;
+    text-align: center;
+    color: white;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+}
+
+/* Drop area */
+.drop-area {
+    border: 2px dashed white;
+    padding: 20px;
+    border-radius: 12px;
+    cursor: pointer;
+    margin-bottom: 10px;
+}
+
+/* Image preview */
+#preview {
+    width: 100%;
+    margin-top: 10px;
+    border-radius: 10px;
+    display: none;
+}
+
+/* Button */
+button {
+    margin-top: 10px;
+    padding: 10px;
+    border: none;
+    background: white;
+    color: black;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+button:hover {
+    background: #eee;
+}
+
+/* Loader */
+.loader {
+    display: none;
+    margin: 15px auto;
+    border: 5px solid #fff;
+    border-top: 5px solid black;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    100% { transform: rotate(360deg); }
+}
+
+/* Result box */
+#result {
+    margin-top: 15px;
+    background: rgba(255,255,255,0.2);
+    padding: 10px;
+    border-radius: 10px;
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+    <div class="card">
+        <h1>🍎 AI Food Scanner</h1>
+
+        <!-- Drag & Drop Upload -->
+        <div class="drop-area" id="dropArea">
+            Click or Drag Image Here
+            <input type="file" id="fileInput" hidden>
+        </div>
+
+        <!-- Scan Button -->
+        <button onclick="uploadImage()">Scan Food</button>
+
+        <!-- Image Preview -->
+        <img id="preview">
+
+        <!-- Loader -->
+        <div id="loader" class="loader"></div>
+
+        <!-- Result -->
+        <div id="result"></div>
+    </div>
+</div>
+
+<script>
+const dropArea = document.getElementById("dropArea");
+const fileInput = document.getElementById("fileInput");
+const preview = document.getElementById("preview");
+const loader = document.getElementById("loader");
+const result = document.getElementById("result");
+
+/* Click to upload */
+dropArea.onclick = () => fileInput.click();
+
+/* Drag & Drop */
+dropArea.addEventListener("dragover", e => e.preventDefault());
+
+dropArea.addEventListener("drop", e => {
+    e.preventDefault();
+    fileInput.files = e.dataTransfer.files;
+    showPreview();
+});
+
+/* Preview */
+fileInput.addEventListener("change", showPreview);
+
+function showPreview() {
+    const file = fileInput.files[0];
+    if (file) {
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = "block";
+    }
+}
+
+/* Upload & Predict */
+async function uploadImage() {
+    const file = fileInput.files[0];
+
+    if (!file) {
+        alert("Please select an image!");
+        return;
+    }
+
+    loader.style.display = "block";
+    result.innerHTML = "";
+
+    let formData = new FormData();
+    formData.append("file", file);
+
+    try {
+        const res = await fetch("http://127.0.0.1:5000/predict", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await res.json();
+
+        loader.style.display = "none";
+
+        if (data.food) {
+            result.innerHTML = `
+                <h3>🍽 ${data.food.toUpperCase()}</h3>
+                <p>🔥 ${data.calories}</p>
+                <p>💡 ${data.tip}</p>
+                <p>🧠 ${data.advice}</p>
+                <small>Confidence: ${(data.confidence * 100).toFixed(2)}%</small>
+            `;
+        } else {
+            result.innerHTML = `<p>❌ ${data.message}</p>`;
+        }
+
+    } catch (err) {
+        loader.style.display = "none";
+        result.innerHTML = "<p>⚠️ Cannot connect to backend</p>";
+    }
+}
+</script>
+
+</body>
+</html>
